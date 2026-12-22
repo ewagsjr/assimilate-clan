@@ -3,55 +3,31 @@ package gg.assimilate;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import java.awt.BorderLayout;
-import java.awt.Cursor;
-import java.awt.Font;
-import java.awt.Insets;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.FontManager;
 
 /** Open LFG groups, with seats to join or leave. */
 final class GroupsTab {
-    /** A blank status keeps its line, so the header does not change height. */
-    private static final String NO_STATUS = " ";
-
     final JPanel view = Ui.column();
     private final ClanActions actions;
-    private final JPanel header = new JPanel(new BorderLayout(6, 0));
-    private final JLabel refreshStatus = Ui.smallLabel(NO_STATUS);
-    private final JButton refreshButton = new JButton("\u21bb");
+    private final RefreshBar refreshBar;
 
     GroupsTab(ClanActions actions) {
         this.actions = actions;
-        refreshButton.setToolTipText("Refresh LFG");
-        refreshButton.getAccessibleContext().setAccessibleName("Refresh LFG");
-        refreshButton.setFont(new Font(Font.DIALOG, Font.BOLD, 16)); // the RuneScape fonts have no arrow
-        refreshButton.setMargin(new Insets(1, 7, 1, 7));
-        refreshButton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        refreshButton.addActionListener(e -> refresh());
-
-        JLabel title = new JLabel("Groups");
-        title.setFont(FontManager.getRunescapeBoldFont());
-        header.setOpaque(false);
-        header.add(title, BorderLayout.WEST);
-        header.add(refreshStatus, BorderLayout.CENTER);
-        header.add(refreshButton, BorderLayout.EAST);
+        refreshBar = new RefreshBar("Groups", "Refresh LFG", actions::refreshGroups);
     }
 
     void finishRefresh(String message) {
-        refreshButton.setEnabled(true);
-        refreshStatus.setText(message.isEmpty() ? NO_STATUS : message);
+        refreshBar.finish(message);
     }
 
     void show(JsonObject state) {
-        Ui.addRow(view, header);
+        Ui.addRow(view, refreshBar.view);
         JsonObject board = Json.object(state, "lfg");
         JsonArray groups = Json.array(board, "groups");
         if (Json.flag(board, "down")) {
@@ -62,16 +38,12 @@ final class GroupsTab {
         JsonObject roleSets = Json.object(state, "roleSets");
         for (JsonElement element : groups) {
             JsonObject group = element.getAsJsonObject();
-            addGroup(view, group, roleSets.has(Json.string(group, "activity")), false);
+            addGroup(group, roleSets.has(Json.string(group, "activity")));
         }
     }
 
-    /** Sample cards look the same, but every button is disabled. */
-    void addGroup(JPanel column, JsonObject group, boolean hasRoles, boolean sample) {
-        JPanel card = Ui.card(column);
-        if (sample) {
-            Ui.heading(card, DevTools.SAMPLE_LABEL, ColorScheme.BRAND_ORANGE);
-        }
+    private void addGroup(JsonObject group, boolean hasRoles) {
+        JPanel card = Ui.card(view);
         JsonArray seats = Json.array(group, "seats");
         long size = Json.number(group, "size");
         Ui.heading(card, Json.string(group, "title"));
@@ -97,15 +69,6 @@ final class GroupsTab {
                 Ui.button(buttons, "Join as Learner", () -> send(group, "join", "learner"));
             }
         }
-        if (sample) {
-            Ui.disableButtons(card);
-        }
-    }
-
-    private void refresh() {
-        refreshButton.setEnabled(false);
-        refreshStatus.setText("Refreshing groups…");
-        actions.refreshGroups();
     }
 
     private void send(JsonObject group, String operation, String kind) {

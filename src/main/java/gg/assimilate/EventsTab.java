@@ -45,7 +45,7 @@ final class EventsTab {
             JsonObject event = element.getAsJsonObject();
             long start = Json.number(event, "start");
             if (start >= now - DAY && start <= now + 7 * DAY) {
-                addEvent(view, event, now, false);
+                addEvent(event, now);
                 empty = false;
             }
         }
@@ -54,12 +54,8 @@ final class EventsTab {
         }
     }
 
-    /** Sample cards look the same, but every button is disabled. */
-    void addEvent(JPanel column, JsonObject event, long now, boolean sample) {
-        JPanel card = Ui.card(column);
-        if (sample) {
-            Ui.heading(card, DevTools.SAMPLE_LABEL, ColorScheme.BRAND_ORANGE);
-        }
+    private void addEvent(JsonObject event, long now) {
+        JPanel card = Ui.card(view);
         long start = Json.number(event, "start");
         long going = Json.number(Json.object(event, "counts"), "going");
         Ui.heading(card, Json.string(event, "title"));
@@ -86,9 +82,6 @@ final class EventsTab {
             controls.addEnd(Ui.buttonRow(card), event);
         }
         addDrops(card, Json.array(event, "drops"));
-        if (sample) {
-            Ui.disableButtons(card);
-        }
     }
 
     private static void addLootTag(JPanel card, String loot) {

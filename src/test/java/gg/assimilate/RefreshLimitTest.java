@@ -6,10 +6,10 @@ import static org.junit.Assert.assertTrue;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
 
-public class GroupRefreshLimitTest {
+public class RefreshLimitTest {
     @Test
     public void repeatIsRejectedUntilTheAttemptFinishesAndCooldownEnds() {
-        GroupRefreshLimit limit = new GroupRefreshLimit();
+        RefreshLimit limit = new RefreshLimit();
         long started = 100;
         long finished = started + TimeUnit.SECONDS.toNanos(7);
         assertTrue(limit.tryStart(started));

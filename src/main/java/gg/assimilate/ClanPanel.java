@@ -21,22 +21,23 @@ final class ClanPanel extends PluginPanel {
     private final HostAlerts alerts;
     private final EventsTab events;
     private final GroupsTab groups;
+    private final DropsTab drops;
     private final AccountTab account;
     private final List<JPanel> tabViews;
-    private final DevTools devTools; // null outside the development client
     private LinkForm linkForm;
     private JsonObject linkedState;
     private volatile boolean open;
 
-    ClanPanel(ClanActions actions, AssimilateConfig config, boolean showDevTools) {
+    ClanPanel(ClanActions actions, AssimilateConfig config) {
         this.actions = actions;
         this.config = config;
         EventControls controls = new EventControls(this, actions);
         alerts = new HostAlerts(controls);
         events = new EventsTab(this, actions, controls);
         groups = new GroupsTab(actions);
+        drops = new DropsTab(actions, config);
         account = new AccountTab(this, actions, config);
-        tabViews = List.of(events.view, groups.view, account.view);
+        tabViews = List.of(events.view, groups.view, drops.view, account.view);
 
         setLayout(new BorderLayout(0, 6));
         setBorder(new EmptyBorder(8, 6, 8, 6));
@@ -49,8 +50,8 @@ final class ClanPanel extends PluginPanel {
         tabs.setFont(FontManager.getRunescapeSmallFont());
         tabs.addTab("Events", events.view);
         tabs.addTab("LFG", groups.view);
+        tabs.addTab("Drops", drops.view);
         tabs.addTab("Me", account.view);
-        devTools = showDevTools ? new DevTools(tabs, events, groups) : null;
         add(tabs, BorderLayout.CENTER);
         showNotLinked(NOT_LINKED);
     }
@@ -77,6 +78,10 @@ final class ClanPanel extends PluginPanel {
 
     void showGroupsStatus(String message) {
         groups.finishRefresh(message);
+    }
+
+    void showDropsStatus(String message) {
+        drops.finishRefresh(message);
     }
 
     void showWaitingForLogin() {
@@ -110,6 +115,7 @@ final class ClanPanel extends PluginPanel {
         updateAlerts();
         events.show(state);
         groups.show(state);
+        drops.show(state);
         account.show(profile);
         finish();
     }
@@ -124,6 +130,7 @@ final class ClanPanel extends PluginPanel {
 
     void configChanged() {
         account.updateSharing();
+        drops.updateSharing();
         if (linkedState != null) {
             updateAlerts();
         }
@@ -170,12 +177,14 @@ final class ClanPanel extends PluginPanel {
         linkedState = null;
         alerts.clear();
         groups.finishRefresh("");
+        drops.finishRefresh("");
         showStatus(message);
     }
 
     private void clearTabs() {
         events.view.removeAll();
         groups.view.removeAll();
+        drops.view.removeAll();
         account.clear();
     }
 
@@ -186,9 +195,6 @@ final class ClanPanel extends PluginPanel {
     }
 
     private void finish() {
-        if (devTools != null) {
-            devTools.addSamples();
-        }
         tabViews.forEach(Ui::addFiller);
         Ui.refresh(this);
     }

@@ -15,6 +15,8 @@ interface ClanActions {
 
     void refreshGroups();
 
+    void refreshDrops();
+
     void previewCollectionLog();
 
     void openSettings();

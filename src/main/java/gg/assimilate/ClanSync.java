@@ -15,6 +15,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import javax.swing.SwingUtilities;
 import net.runelite.client.Notifier;
 import net.runelite.client.util.Filepath;
@@ -37,7 +38,7 @@ final class ClanSync {
     private final CredentialLocation credentialLocation;
     private final FeedQueue reports = new FeedQueue();
     private final EventDropSender eventDrops = new EventDropSender(this::client);
-    private final GroupRefreshLimit groupRefresh = new GroupRefreshLimit();
+    private final RefreshLimit refreshLimit = new RefreshLimit();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "assimilate-api");
         thread.setDaemon(true);
@@ -188,15 +189,25 @@ final class ClanSync {
     }
 
     void refreshGroups() {
+        refreshNow(panel::showGroupsStatus, state ->
+            Json.flag(Json.object(state, "lfg"), "down") ? "Groups unavailable." : "Groups refreshed.");
+    }
+
+    void refreshDrops() {
+        refreshNow(panel::showDropsStatus, state -> "Updated.");
+    }
+
+    /** Reloads the account for a refresh button, then shows how it went next to that button. */
+    private void refreshNow(Consumer<String> showResult, Function<JsonObject, String> describe) {
         int epoch = session.epoch();
         String character = session.character();
         if (!session.isLoggedIn() || character.isEmpty()) {
-            panel.showGroupsStatus("Log in to refresh.");
-        } else if (!groupRefresh.tryStart(System.nanoTime())) {
-            panel.showGroupsStatus("Try again shortly.");
-        } else if (!submit(() -> refreshGroups(epoch, character))) {
-            groupRefresh.finish(System.nanoTime());
-            panel.showGroupsStatus("Refresh unavailable.");
+            showResult.accept("Log in to refresh.");
+        } else if (!refreshLimit.tryStart(System.nanoTime())) {
+            showResult.accept("Try again shortly.");
+        } else if (!submit(() -> refreshNow(epoch, character, showResult, describe))) {
+            refreshLimit.finish(System.nanoTime());
+            showResult.accept("Refresh unavailable.");
         }
     }
 
@@ -275,24 +286,24 @@ final class ClanSync {
         }
     }
 
-    /** Loads the account into the panel. True if the LFG board is available. */
-    private boolean refresh(int epoch) throws IOException {
+    /** Loads the account into the panel. Null if it no longer belongs to the character being played. */
+    private JsonObject refresh(int epoch) throws IOException {
         JsonObject state = client(link).request("/api/plugin/state", null);
         if (!session.isCurrent(epoch)) {
-            return false;
+            return null;
         }
         String character = session.character();
         if (!owner(state).equalsIgnoreCase(character)) {
             reports.clear();
             onPanel(epoch, () -> panel.showStatus(notLinkedMessage(character)));
-            return false;
+            return null;
         }
         dropRules = DropRules.parse(state, link, Instant.now().getEpochSecond());
         if (SharingOption.HOST_ALERTS.enabled(config)) {
             notifyHost(state);
         }
         onPanel(epoch, () -> panel.showLinked(state));
-        return !Json.flag(Json.object(state, "lfg"), "down");
+        return state;
     }
 
     private void notifyHost(JsonObject state) {
@@ -305,7 +316,8 @@ final class ClanSync {
         }
     }
 
-    private void refreshGroups(int epoch, String character) {
+    private void refreshNow(int epoch, String character, Consumer<String> showResult,
+                            Function<JsonObject, String> describe) {
         String result = "";
         try {
             if (session.isCurrent(epoch) && session.isLoggedIn()) {
@@ -313,7 +325,8 @@ final class ClanSync {
                 if (!link.isLinked()) {
                     result = "Link this character first.";
                 } else {
-                    result = refresh(epoch) ? "Groups refreshed." : "Groups unavailable.";
+                    JsonObject state = refresh(epoch);
+                    result = state == null ? "Refresh failed. Try again." : describe.apply(state);
                 }
             }
         } catch (Exception e) {
@@ -322,9 +335,9 @@ final class ClanSync {
             }
             result = "Refresh failed. Try again.";
         } finally {
-            groupRefresh.finish(System.nanoTime());
+            refreshLimit.finish(System.nanoTime());
             String message = result;
-            SwingUtilities.invokeLater(() -> panel.showGroupsStatus(session.isCurrent(epoch) ? message : ""));
+            SwingUtilities.invokeLater(() -> showResult.accept(session.isCurrent(epoch) ? message : ""));
         }
     }
 

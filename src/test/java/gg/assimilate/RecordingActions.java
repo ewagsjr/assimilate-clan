@@ -34,6 +34,11 @@ final class RecordingActions implements ClanActions {
     }
 
     @Override
+    public void refreshDrops() {
+        calls.add("refreshDrops");
+    }
+
+    @Override
     public void previewCollectionLog() {
         calls.add("previewCollectionLog");
     }

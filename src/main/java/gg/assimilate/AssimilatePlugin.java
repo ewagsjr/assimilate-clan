@@ -8,7 +8,6 @@ import java.awt.Graphics2D;
 import java.util.Collection;
 import java.util.function.Consumer;
 import javax.inject.Inject;
-import javax.inject.Named;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -76,9 +75,6 @@ public class AssimilatePlugin extends Plugin {
     private Notifier notifier;
     @Inject
     private EventBus eventBus;
-    @Inject
-    @Named("developerMode")
-    private boolean developerMode;
 
     private final GameSession session = new GameSession();
     private ClanPanel panel;
@@ -96,7 +92,7 @@ public class AssimilatePlugin extends Plugin {
 
     @Override
     protected void startUp() {
-        panel = new ClanPanel(new PanelActions(), config, DevTools.enabled(developerMode));
+        panel = new ClanPanel(new PanelActions(), config);
         panel.showWaitingForLogin();
         sync = new ClanSync(session, config, panel, http, gson, notifier,
             () -> getPluginDirectory().join("device.json"));
@@ -317,6 +313,11 @@ public class AssimilatePlugin extends Plugin {
         @Override
         public void refreshGroups() {
             sync.refreshGroups();
+        }
+
+        @Override
+        public void refreshDrops() {
+            sync.refreshDrops();
         }
 
         @Override

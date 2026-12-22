@@ -4,7 +4,7 @@ Clan events, LFG groups and opt-in activity sharing for members of the Assimilat
 
 **This plugin is only useful to Assimilate members.** It needs a one-time code from an account on [assimilate.gg](https://assimilate.gg). Until you link a character, it does not contact any server.
 
-![The Events, LFG and Me tabs, shown with sample data](docs/panel.png)
+![The Events, LFG, Drops and Me tabs, shown with sample data](docs/panel.png)
 
 ## Features
 
@@ -14,6 +14,7 @@ Clan events, LFG groups and opt-in activity sharing for members of the Assimilat
 - **Activity sharing (optional):** post drops, pets, collection log slots, levels, diaries, combat achievements and kill counts to the clan feed.
 - **Drops on event cards (optional):** with drop reports on, drops you get during a running event you RSVP'd to also show on that event's card, with each person's share if it's a split.
 - **Event submissions (optional):** in events that track drops, such as a bingo, submit the drops that count automatically, with a screenshot if the event asks for one.
+- **Drops tab:** see which drop events your character is eligible for, which drops count, and which ones you've finished. It updates about once a minute while the panel is open, or when you click refresh.
 - **Collection log import (optional):** save your unlocked slots to your clan account.
 
 Events and groups are created on the website, not in the plugin.
@@ -28,7 +29,7 @@ Each character has its own link, and the plugin uses the right one when you log 
 
 ## Submitting event drops
 
-1. Link your character.
+1. Link your character. The **Drops** tab shows whether it's eligible and which drops count.
 2. Turn on **Submit Event Drops** in the plugin settings.
 3. Play as normal. When you get a drop that counts for an event you're in, the plugin submits it and tells you in game chat, such as "Event drop: Tanzanite fang (Summer Bingo)".
 
@@ -78,7 +79,5 @@ Log in to your linked character on a standard world, open your own Collection Lo
 ## Development
 
 Import the Gradle project with JDK 17 and run `./gradlew build`. The code targets Java 11. Tests use JUnit and a mock HTTP server, and do not start the game client. `./gradlew run` starts a development client.
-
-**Dev Tools** appears only in that development client. It adds labelled sample cards and does not contact the site.
 
 Licensed under the BSD 2-Clause License.

@@ -2,8 +2,11 @@ package gg.assimilate;
 
 import java.util.concurrent.TimeUnit;
 
-/** Limits manual LFG refreshes: one request at a time, plus a short cooldown even after a failed attempt. */
-final class GroupRefreshLimit {
+/**
+ * Limits the refresh buttons, which load the same data: one request at a time, plus a short cooldown even after a
+ * failed attempt.
+ */
+final class RefreshLimit {
     private static final long COOLDOWN = TimeUnit.SECONDS.toNanos(5);
     private boolean pending;
     private boolean attempted;

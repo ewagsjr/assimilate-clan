@@ -26,6 +26,7 @@ final class Ui {
     private static final int ROW_GAP = 3;
     private static final int CARD_GAP = 6;
     private static final int FALLBACK_TEXT_WIDTH = 200;
+    static final int TEXT_PADDING = 2;
 
     private Ui() {
     }
@@ -158,13 +159,15 @@ final class Ui {
     }
 
     /** Plain text that wraps to its parent's width and reports the height it then needs. */
-    private static final class WrappingText extends JTextArea {
+    static class WrappingText extends JTextArea {
         WrappingText(String value) {
             super(value);
             setEditable(false);
             setLineWrap(true);
             setWrapStyleWord(true);
             setOpaque(false);
+            // The default also pads the sides, which pushes text out of line with tags and buttons.
+            setBorder(new EmptyBorder(TEXT_PADDING, 0, TEXT_PADDING, 0));
         }
 
         @Override

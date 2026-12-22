@@ -17,6 +17,8 @@ import java.awt.Container;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JTextArea;
@@ -80,56 +82,6 @@ public class ClanPanelTest {
             actions.linkResults.get(1).accept("Current failure");
             assertTrue(second.isEnabled());
             assertTrue(hasLabel(panel, "Current failure"));
-        });
-    }
-
-    @Test
-    public void devToolsNeedBothTheLocalLauncherAndDeveloperMode() throws Exception {
-        assertFalse(DevTools.enabled(true)); // the tests never use the launcher
-        assertFalse(DevTools.enabled(false, false));
-        assertFalse(DevTools.enabled(true, false));
-        assertFalse(DevTools.enabled(false, true));
-        assertTrue(DevTools.enabled(true, true));
-        onSwing(() -> assertEquals(-1, tabs(panel()).indexOfTab("Dev Tools")));
-    }
-
-    @Test
-    public void samplesNeverReplaceOrChangeLiveCards() throws Exception {
-        onSwing(() -> {
-            ClanPanel panel = new ClanPanel(actions, defaults(), true);
-            JsonObject live = state(false);
-            JsonObject before = live.deepCopy();
-            panel.showLinked(live);
-            JButton liveSplit = button(panel, "Split");
-            Container devTools = (Container) tabs(panel).getComponentAt(tabs(panel).indexOfTab("Dev Tools"));
-            click(devTools, "Add Sample Event");
-            click(devTools, "Add Sample Event");
-            click(devTools, "Add Sample LFG");
-            assertEquals(2, sampleCount(panel));
-            assertTrue(text(panel).contains("Nex"));
-
-            for (String title : List.of("Join", "Join as Learner", "End Event")) {
-                assertFalse(title, button(panel, title).isEnabled());
-                click(panel, title);
-            }
-            JButton sampleSplit = all(panel, JButton.class).stream()
-                .filter(button -> "Split".equals(button.getText()) && button != liveSplit)
-                .findFirst()
-                .orElseThrow();
-            assertFalse(sampleSplit.isEnabled());
-            sampleSplit.doClick(0);
-            assertTrue(actions.calls.isEmpty());
-            liveSplit.doClick(0);
-            assertEquals("nex", Json.string(actions.bodies.get(0), "id"));
-            assertEquals(before, live);
-
-            firstEvent(live).addProperty("title", "Live update");
-            panel.showLinked(live);
-            assertTrue(text(panel).contains("Live update"));
-            assertEquals(2, sampleCount(panel));
-            click(devTools, "Clear Samples");
-            assertEquals(0, sampleCount(panel));
-            assertTrue(text(panel).contains("Live update"));
         });
     }
 
@@ -232,7 +184,7 @@ public class ClanPanelTest {
                 public boolean hostAlerts() {
                     return on[0];
                 }
-            }, false);
+            });
             JsonObject state = state(false);
             state.add("hostAlerts", new JsonParser().parse("[{\"id\":\"nex\",\"title\":\"Nex\",\"start\":50}]"));
             panel.showLinked(state);
@@ -272,7 +224,7 @@ public class ClanPanelTest {
                 public int minimumValue() {
                     return on[0] ? 1_234_567 : 1_000_000;
                 }
-            }, false);
+            });
             panel.showLinked(state(false));
             assertTrue(hasLabel(panel, "Drops: Off"));
             assertTrue(hasLabel(panel, "Minimum Drop Value: 1M"));
@@ -345,6 +297,103 @@ public class ClanPanelTest {
     }
 
     @Test
+    public void dropsTabShowsEligibilityAndWhatStillCounts() throws Exception {
+        onSwing(() -> {
+            boolean[] on = {false};
+            ClanPanel panel = new ClanPanel(actions, new AssimilateConfig() {
+                @Override
+                public boolean eventDrops() {
+                    return on[0];
+                }
+            });
+            long now = Instant.now().getEpochSecond();
+            JsonObject state = state(false);
+            String events = "[{'title':'Summer Bingo','starts':1,'ends':" + (now + 7_200)
+                + ",'proof':true,'eligible':true,'team':'Red','drops':["
+                + "{'source':'Zulrah','items':['Tanzanite fang','Magic fang'],'points':5,'done':false},"
+                + "{'source':'Nex','items':['Nihil horn'],'points':1,'starts':" + (now + 3_600) + "},"
+                + "{'source':'Cow','items':['Cowhide'],'points':1,'done':true}]},"
+                + "{'title':'Closed Bingo','starts':1,'ends':" + (now + 7_200)
+                + ",'eligible':false,'reason':'Not on the player list.','drops':[]},"
+                + "{'title':'Finished Bingo','starts':1,'ends':" + (now - 1) + ",'eligible':true}]";
+            state.add("dropEvents", new JsonParser().parse(events.replace('\'', '"')));
+            panel.showLinked(state);
+            Container drops = (Container) tabs(panel).getComponentAt(tabs(panel).indexOfTab("Drops"));
+            String text = text(drops);
+            for (String expected : List.of("Summer Bingo", "Team: Red", "2h 0m left",
+                "Zulrah · Tanzanite fang, Magic fang · 5 points", "Done · 1 of 3", "Cow · Cowhide",
+                "Nex · Nihil horn · starts ", "Not on the player list.")) {
+                assertTrue(expected, text.contains(expected));
+            }
+            assertTrue(text.indexOf("Tanzanite fang") < text.indexOf("Cowhide"));
+            assertFalse(text.contains("Finished Bingo"));
+            assertTrue(hasLabel(drops, "Eligible"));
+            assertTrue(hasLabel(drops, "Not Eligible"));
+
+            JTextArea notice = all(drops, JTextArea.class).stream()
+                .filter(area -> area.getText().equals("Submit Event Drops is off"))
+                .findFirst()
+                .orElseThrow();
+            Container noticePanel = notice.getParent().getParent();
+            assertTrue(noticePanel.isVisible());
+            on[0] = true;
+            panel.configChanged();
+            assertFalse(noticePanel.isVisible());
+        });
+    }
+
+    @Test
+    public void longDropListsFoldAndStayOpenThroughARefresh() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            JsonObject state = state(false);
+            JsonObject event = parse("{'id':'bingo','title':'Summer Bingo','eligible':true,'drops':["
+                + "{'source':'Cow','items':['Cowhide'],'points':1},"
+                + "{'source':'Barrows','points':5,'items':" + items("Barrows item", 25) + "},"
+                + "{'source':'Barrows','points':1,'items':" + items("Other item", 5) + "}]}");
+            event.addProperty("ends", Instant.now().getEpochSecond() + 7_200);
+            state.add("dropEvents", new JsonParser().parse("[]"));
+            state.getAsJsonArray("dropEvents").add(event);
+            panel.showLinked(state);
+            assertTrue(text(panel).contains("Cow · Cowhide"));
+            assertEquals(2, all(panel, Foldout.class).size());
+            assertFalse(isShown(panel, "Barrows item 25"));
+
+            Foldout first = all(panel, Foldout.class).get(0);
+            assertEquals("Barrows · 25 drops · 5 points", first.getAccessibleContext().getAccessibleName());
+            first.doClick(0);
+            assertTrue(isShown(panel, "Barrows item 25"));
+            panel.showLinked(state);
+            assertTrue("Still open after a refresh", isShown(panel, "Barrows item 25"));
+            assertFalse("The other Barrows row stays folded", isShown(panel, "Other item 5"));
+
+            all(panel, Foldout.class).get(0).doClick(0);
+            panel.showLinked(state);
+            assertFalse(isShown(panel, "Barrows item 25"));
+        });
+    }
+
+    @Test
+    public void dropsTabRefreshesOnceAndHandlesNoEvents() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            panel.showLinked(state(false));
+            assertTrue(text(panel).contains("Events that track drops"));
+            JButton refresh = all(panel, JButton.class).stream()
+                .filter(button -> "Refresh Event Drops".equals(button.getToolTipText()))
+                .findFirst()
+                .orElseThrow();
+            refresh.doClick(0);
+            panel.showLinked(state(false));
+            assertFalse(refresh.isEnabled());
+            assertEquals(List.of("refreshDrops"), actions.calls);
+            panel.showDropsStatus("Updated.");
+            assertTrue(refresh.isEnabled());
+            assertTrue(hasLabel(panel, "Updated."));
+        });
+    }
+
+    @Test
     public void dialogTextLeavesRoomForItsWrappedLines() throws Exception {
         onSwing(() -> {
             String message = Dialogs.turnOffMessage(Arrays.asList(SharingOption.values()));
@@ -355,7 +404,7 @@ public class ClanPanelTest {
     }
 
     private ClanPanel panel() {
-        return new ClanPanel(actions, defaults(), false);
+        return new ClanPanel(actions, defaults());
     }
 
     private static AssimilateConfig defaults() {
@@ -372,6 +421,17 @@ public class ClanPanelTest {
         return state;
     }
 
+    private static String items(String name, int count) {
+        return IntStream.rangeClosed(1, count)
+            .mapToObj(number -> "'" + name + " " + number + "'")
+            .collect(Collectors.joining(",", "[", "]"));
+    }
+
+    private static boolean isShown(ClanPanel panel, String lastItem) {
+        return all(panel, JTextArea.class).stream()
+            .anyMatch(area -> area.getText().endsWith(lastItem) && area.getParent().isVisible());
+    }
+
     private static JsonObject firstEvent(JsonObject state) {
         return state.getAsJsonArray("events").get(0).getAsJsonObject();
     }
@@ -382,10 +442,6 @@ public class ClanPanelTest {
 
     private static JTextField codeField(ClanPanel panel) {
         return all(panel, JTextField.class).get(0);
-    }
-
-    private static long sampleCount(ClanPanel panel) {
-        return text(panel).lines().filter(DevTools.SAMPLE_LABEL::equals).count();
     }
 
     private static void onSwing(Runnable test) throws Exception {

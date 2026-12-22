@@ -56,7 +56,7 @@ public class ClanSyncTest {
         };
         OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain -> respond(chain.request())).build();
         saved = new CredentialStore(file, new Gson());
-        SwingUtilities.invokeAndWait(() -> panel = new ClanPanel(new RecordingActions(), config, false));
+        SwingUtilities.invokeAndWait(() -> panel = new ClanPanel(new RecordingActions(), config));
         sync = new ClanSync(session, config, panel, http, new Gson(), null, () -> file);
     }
 
@@ -94,6 +94,22 @@ public class ClanSyncTest {
         check();
         assertEquals(List.of("GET /api/plugin/state iron-token"), requests);
         assertTrue(hasLabel(panel, "Spec Iron · Member"));
+    }
+
+    @Test
+    public void refreshButtonsShareOneLimit() throws Exception {
+        saved.save(SITE, "iron-token", "Spec Iron");
+        logIn("Spec Iron");
+        reply(200, IRON_STATE);
+        sync.refreshDrops();
+        settle();
+        assertEquals(List.of("GET /api/plugin/state iron-token"), requests);
+        assertTrue(hasLabel(panel, "Updated."));
+
+        SwingUtilities.invokeAndWait(sync::refreshGroups);
+        settle();
+        assertEquals(1, requests.size());
+        assertTrue(hasLabel(panel, "Try again shortly."));
     }
 
     @Test
