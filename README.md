@@ -21,7 +21,7 @@ Events and groups are created on the website, not in the plugin.
 
 ## Linking a character
 
-1. Sign in with Discord on assimilate.gg. Open **Settings → RuneLite**, then click **Get Link Code**. Linking is currently limited to approved testers.
+1. Sign in with Discord on assimilate.gg. Open **Settings → RuneLite**, then click **Get Link Code**.
 2. Log in to the matching character in game.
 3. In the Assimilate panel, open **Me → Use Link Code**, enter the code and click **Link RuneLite**.
 
@@ -33,7 +33,7 @@ Each character has its own link, and the plugin uses the right one when you log 
 2. Turn on **Submit Event Drops** in the plugin settings.
 3. Play as normal. When you get a drop that counts for an event you're in, the plugin submits it and tells you in game chat, such as "Event drop: Tanzanite fang (Summer Bingo)".
 
-If the event needs a screenshot, the plugin takes one for you. Some events have staff check drops before they count, and the chat message says so.
+If the event needs a screenshot, the plugin takes one for you. **Anyone can see it on the clan site**, including your chat and private messages. Some events have staff check drops before they count, and the chat message says so.
 
 ## What gets sent, and when
 
@@ -49,7 +49,7 @@ Everything goes over HTTPS to assimilate.gg, a third-party server that is not co
 
 **Reports are public.** They appear on the clan site under your character name, and unlinking does not remove earlier posts. Every report is a separate setting and is off by default. Drops are only reported at or above your **Minimum Drop Value** (1M GP by default).
 
-**Event screenshots** are taken about a second after the drop, so the loot has time to appear, with a label above giving your character name, the item, its source and the time. They show your game window at that moment, including your chatbox, private messages, inventory, any open side panel or window, and nearby players and what they say overhead. Nothing on screen is hidden.
+**Event screenshots are public.** Anyone can view them on the event's page, even without signing in. They are taken about a second after the drop, so the loot has time to appear, with a label above giving your character name, the item, its source and the time. They show your game window at that moment, including your chatbox, private messages, inventory, any open side panel or window, and nearby players and what they say overhead. Nothing on screen is hidden.
 
 **Collection log imports** are saved to your clan account and are not posted to the feed. You can view or remove them on the website under **Settings → RuneLite → Collection Log Showcase**.
 

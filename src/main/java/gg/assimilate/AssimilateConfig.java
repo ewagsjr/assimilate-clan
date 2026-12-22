@@ -143,7 +143,8 @@ public interface AssimilateConfig extends Config {
         keyName = "eventDrops",
         name = "Submit Event Drops",
         description = "Send drops that count for a clan event you are in, "
-            + "with a game screenshot if the event needs one. The screenshot includes your chat",
+            + "with a game screenshot if the event needs one. "
+            + "Screenshots are public and show your chat and private messages",
         section = SHARING_SECTION,
         warning = THIRD_PARTY_WARNING,
         position = 10
