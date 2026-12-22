@@ -47,7 +47,7 @@ import okhttp3.OkHttpClient;
 @PluginDescriptor(
     internalName = "assimilate-clan",
     name = "Assimilate Clan",
-    description = "Clan events, LFG groups, event drop submissions and opt-in activity sharing",
+    description = "Events, LFG groups, event drops and opt-in sharing for members of the Assimilate clan",
     tags = {"clan", "events", "lfg"}
 )
 public class AssimilatePlugin extends Plugin {

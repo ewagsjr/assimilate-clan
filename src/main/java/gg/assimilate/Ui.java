@@ -93,7 +93,9 @@ final class Ui {
     }
 
     static JLabel smallLabel(String value) {
-        JLabel label = new JLabel(value);
+        JLabel label = new JLabel();
+        label.putClientProperty("html.disable", Boolean.TRUE); // text from the site must never be read as HTML
+        label.setText(value);
         label.setFont(FontManager.getRunescapeSmallFont());
         label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
         return label;

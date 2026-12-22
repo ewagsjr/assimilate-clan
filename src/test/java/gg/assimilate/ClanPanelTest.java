@@ -9,6 +9,7 @@ import static gg.assimilate.SwingQueries.tabs;
 import static gg.assimilate.SwingQueries.text;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.google.gson.JsonObject;
@@ -21,9 +22,11 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JLabel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
+import javax.swing.plaf.basic.BasicHTML;
 import org.junit.Test;
 
 public class ClanPanelTest {
@@ -106,6 +109,21 @@ public class ClanPanelTest {
             assertTrue(all(panel, JButton.class).isEmpty());
             assertFalse(hasLabel(panel, "Spec Iron · Log in to interact"));
             assertTrue(actions.calls.isEmpty());
+        });
+    }
+
+    @Test
+    public void siteTextIsNeverReadAsHtml() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            JsonObject state = state(false);
+            state.getAsJsonObject("me").addProperty("rsn", "<html><b>Spec Iron</b>");
+            panel.showLinked(state);
+            JLabel status = all(panel, JLabel.class).stream()
+                .filter(label -> label.getText().startsWith("<html>"))
+                .findFirst()
+                .orElseThrow();
+            assertNull(status.getClientProperty(BasicHTML.propertyKey));
         });
     }
 

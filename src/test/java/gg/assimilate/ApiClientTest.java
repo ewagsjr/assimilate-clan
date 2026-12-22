@@ -43,6 +43,7 @@ public class ApiClientTest {
         RecordedRequest request = server.takeRequest();
         assertEquals("Bearer device-secret", request.getHeader("Authorization"));
         assertEquals("GET", request.getMethod());
+        assertTrue(request.getHeader("User-Agent").contains("github.com/ewagsjr/assimilate-clan"));
     }
 
     @Test

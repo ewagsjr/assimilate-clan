@@ -16,6 +16,7 @@ import okhttp3.Response;
 final class ApiClient {
     private static final String LINK_PATH = "/api/plugin/link";
     private static final MediaType JSON = MediaType.parse("application/json");
+    private static final String USER_AGENT = "RuneLite assimilate-clan (https://github.com/ewagsjr/assimilate-clan)";
     private static final int MAX_ERROR_LENGTH = 240;
     private static final int REQUEST_SECONDS = 15;
     private static final int UPLOAD_SECONDS = 60;
@@ -66,7 +67,7 @@ final class ApiClient {
         if (!path.startsWith("/api/plugin/") || path.contains("..")) {
             throw new IllegalArgumentException("Unknown API path.");
         }
-        Request.Builder request = new Request.Builder().url(site.resolve(path));
+        Request.Builder request = new Request.Builder().url(site.resolve(path)).header("User-Agent", USER_AGENT);
         if (!token.isEmpty() && !path.equals(LINK_PATH)) {
             request.header("Authorization", "Bearer " + token);
         }

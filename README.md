@@ -76,8 +76,4 @@ Log in to your linked character on a standard world, open your own Collection Lo
 - Boss and monster drops work on their own. Other loot, such as pickpocketing, needs RuneLite's Loot Tracker plugin to be on.
 - Reports read from game messages support English only.
 
-## Development
-
-Import the Gradle project with JDK 17 and run `./gradlew build`. The code targets Java 11. Tests use JUnit and a mock HTTP server, and do not start the game client. `./gradlew run` starts a development client.
-
 Licensed under the BSD 2-Clause License.
