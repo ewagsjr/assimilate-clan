@@ -14,6 +14,7 @@ enum SharingOption {
     COMBAT_ACHIEVEMENTS("Combat Achievements", "cas", "ca", AssimilateConfig::cas),
     KILL_COUNTS("Kill Counts", "kc", "kc", AssimilateConfig::kc),
     EVENT_DROPS("Event Drops", "eventDrops", null, AssimilateConfig::eventDrops),
+    RANK_PROOF("Rank Proof", "rankProof", null, AssimilateConfig::rankProof),
     HOST_ALERTS("Host Alerts", "hostAlerts", null, AssimilateConfig::hostAlerts);
 
     final String label;

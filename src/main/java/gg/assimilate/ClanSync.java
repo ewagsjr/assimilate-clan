@@ -38,6 +38,7 @@ final class ClanSync {
     private final CredentialLocation credentialLocation;
     private final FeedQueue reports = new FeedQueue();
     private final EventDropSender eventDrops = new EventDropSender(this::client);
+    private final RankProofSender rankProofs = new RankProofSender(this::client);
     private final RefreshLimit refreshLimit = new RefreshLimit();
     private final ScheduledExecutorService worker = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "assimilate-api");
@@ -107,6 +108,13 @@ final class ClanSync {
         });
     }
 
+    void submitRankProof(ClanLink owner, RankProof proof) {
+        submit(() -> {
+            rankProofs.update(owner, proof);
+            sendRankProof();
+        });
+    }
+
     void report(FeedEvent event) {
         reports.add(event);
     }
@@ -118,6 +126,11 @@ final class ClanSync {
     /** Checks the account now instead of waiting for the next tick. */
     void checkNow() {
         submit(this::tick);
+    }
+
+    /** Reloads the account on the next check, because the site's copy just changed. */
+    void reloadAccount() {
+        submit(() -> nextPoll = 0);
     }
 
     /** Runs a task on the worker thread. False if the plugin is shutting down. */
@@ -222,6 +235,22 @@ final class ClanSync {
             showError(e);
         }
         sendEventDrops();
+        sendRankProof();
+    }
+
+    /** Only sent while its own character is being played. */
+    private void sendRankProof() {
+        if (!SharingOption.RANK_PROOF.enabled(config)) {
+            rankProofs.clear();
+        } else if (session.isLoggedIn() && link.isLinked() && link.isFor(siteUrl(), session.character())) {
+            try {
+                if (rankProofs.send(link, Instant.now().getEpochSecond())) {
+                    nextPoll = 0; // so the panel compares with the site's new copy
+                }
+            } catch (Exception e) {
+                showError(e);
+            }
+        }
     }
 
     private void sendEventDrops() {

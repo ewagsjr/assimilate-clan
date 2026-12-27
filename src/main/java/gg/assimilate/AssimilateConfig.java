@@ -154,12 +154,27 @@ public interface AssimilateConfig extends Config {
     }
 
     @ConfigItem(
+        keyName = "rankProof",
+        name = "Submit Rank Proof",
+        description = "Automatically send your combat achievement tier, which awakened bosses you have killed, "
+            + "and whether you own radiant oathplate, sanguine Torva or the items that make them, "
+            + "so the clan can set your rank. "
+            + "With this off, you can still send it yourself from the Me tab",
+        section = SHARING_SECTION,
+        warning = THIRD_PARTY_WARNING,
+        position = 11
+    )
+    default boolean rankProof() {
+        return false;
+    }
+
+    @ConfigItem(
         keyName = "hostAlerts",
         name = "Show Host Alerts",
         description = "Notify when an event you control is due",
         section = SHARING_SECTION,
         warning = THIRD_PARTY_WARNING,
-        position = 11
+        position = 12
     )
     default boolean hostAlerts() {
         return false;

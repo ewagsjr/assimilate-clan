@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Queue;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import javax.swing.SwingUtilities;
@@ -38,6 +39,7 @@ public class ClanSyncTest {
     private final List<String> requests = Collections.synchronizedList(new ArrayList<>());
     private final Queue<Response.Builder> responses = new ArrayDeque<>();
     private final GameSession session = new GameSession();
+    private boolean sharesRankProof;
     private Runnable duringRequest = () -> {
     };
     private CredentialStore saved;
@@ -52,6 +54,11 @@ public class ClanSyncTest {
             @Override
             public boolean drops() {
                 return true;
+            }
+
+            @Override
+            public boolean rankProof() {
+                return sharesRankProof;
             }
         };
         OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain -> respond(chain.request())).build();
@@ -94,6 +101,72 @@ public class ClanSyncTest {
         check();
         assertEquals(List.of("GET /api/plugin/state iron-token"), requests);
         assertTrue(hasLabel(panel, "Spec Iron · Member"));
+    }
+
+    @Test
+    public void rankProofNeedsTheOptionAndItsOwnCharacter() throws Exception {
+        saved.save(SITE, "iron-token", "Spec Iron");
+        saved.save(SITE, "main-token", "Spec Main");
+        logIn("Spec Iron");
+        check();
+        ClanLink iron = sync.currentLink();
+        sync.submitRankProof(iron, new RankProof(null, Set.of(GearProof.RADIANT)));
+        settle();
+        assertTrue("The option is off", requests.isEmpty());
+
+        sharesRankProof = true;
+        logIn("Spec Main");
+        sync.submitRankProof(iron, new RankProof(null, Set.of(GearProof.RADIANT)));
+        check();
+        assertTrue("Playing someone else", requests.isEmpty());
+    }
+
+    @Test
+    public void siteWithoutRankProofStaysQuiet() throws Exception {
+        saved.save(SITE, "iron-token", "Spec Iron");
+        sharesRankProof = true;
+        SwingUtilities.invokeAndWait(panel::onActivate);
+        logIn("Spec Iron");
+        reply(200, IRON_STATE);
+        check();
+        reply(404, "{\"error\":\"Not found\"}");
+        sync.submitRankProof(sync.currentLink(), new RankProof(null, Set.of(GearProof.RADIANT)));
+        check();
+        check();
+        assertEquals(List.of("GET /api/plugin/state iron-token", "POST /api/plugin/rank-proof iron-token"), requests);
+        assertTrue(hasLabel(panel, "Spec Iron · Member"));
+        assertFalse(hasLabel(panel, "Not found"));
+    }
+
+    @Test
+    public void savedRankProofReloadsTheAccountOnce() throws Exception {
+        saved.save(SITE, "iron-token", "Spec Iron");
+        sharesRankProof = true;
+        SwingUtilities.invokeAndWait(panel::onActivate);
+        logIn("Spec Iron");
+        reply(200, IRON_STATE);
+        check();
+        reply(200, "{}");
+        reply(200, IRON_STATE);
+        sync.submitRankProof(sync.currentLink(), new RankProof(null, Set.of(GearProof.RADIANT)));
+        check();
+        check();
+        assertEquals(List.of("GET /api/plugin/state iron-token", "POST /api/plugin/rank-proof iron-token",
+            "GET /api/plugin/state iron-token"), requests);
+    }
+
+    @Test
+    public void savedCollectionLogReloadsTheAccountOnce() throws Exception {
+        saved.save(SITE, "iron-token", "Spec Iron");
+        SwingUtilities.invokeAndWait(panel::onActivate);
+        logIn("Spec Iron");
+        reply(200, IRON_STATE);
+        check();
+        reply(200, IRON_STATE);
+        sync.reloadAccount();
+        check();
+        check();
+        assertEquals(List.of("GET /api/plugin/state iron-token", "GET /api/plugin/state iron-token"), requests);
     }
 
     @Test

@@ -177,6 +177,7 @@ final class CollectionLogImporter {
         try {
             if (isSameSession(capture)) {
                 sync.client(capture.link).request("/api/plugin/collection-log", log);
+                sync.reloadAccount();
                 result = "Collection Log saved to your account.";
             }
         } catch (Exception e) {

@@ -28,7 +28,7 @@ final class Json {
         return object.has(key) && object.get(key).isJsonObject() ? object.getAsJsonObject(key) : new JsonObject();
     }
 
-    private static boolean has(JsonObject object, String key) {
+    static boolean has(JsonObject object, String key) {
         return object.has(key) && !object.get(key).isJsonNull();
     }
 }

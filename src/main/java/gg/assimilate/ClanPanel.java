@@ -116,8 +116,26 @@ final class ClanPanel extends PluginPanel {
         events.show(state);
         groups.show(state);
         drops.show(state);
-        account.show(profile);
+        account.show(state);
+        updateAccountTitle();
         finish();
+    }
+
+    /** Null when no character is being played. */
+    void showRankProof(RankProof proof) {
+        account.showRankProof(proof);
+        updateAccountTitle();
+    }
+
+    /** Zero when no character is being played. */
+    void showUnlockedSlots(int count) {
+        account.showUnlockedSlots(count);
+        updateAccountTitle();
+    }
+
+    /** Marks the tab, so members notice from any other tab. */
+    private void updateAccountTitle() {
+        tabs.setTitleAt(tabs.indexOfComponent(account.view), account.isSiteMissingData() ? "Me (!)" : "Me");
     }
 
     /** A linked character picked in the Jagex Launcher, before login: visible, but nothing can be clicked. */
@@ -186,6 +204,7 @@ final class ClanPanel extends PluginPanel {
         groups.view.removeAll();
         drops.view.removeAll();
         account.clear();
+        updateAccountTitle();
     }
 
     private void showInEveryTab(String title, String detail) {

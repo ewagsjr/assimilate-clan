@@ -16,6 +16,7 @@ Clan events, LFG groups and opt-in activity sharing for members of the Assimilat
 - **Event submissions (optional):** in events that track drops, such as a bingo, submit the drops that count automatically, with a screenshot if the event asks for one.
 - **Drops tab:** see which drop events your character is eligible for, which drops count, and which ones you've finished. It updates about once a minute while the panel is open, or when you click refresh.
 - **Collection log import (optional):** save your unlocked slots to your clan account.
+- **Rank profile:** the **Me** tab shows your combat achievement tier, awakened boss kills, and whether the plugin has seen your radiant oathplate or sanguine Torva. It also tells you when the clan site doesn't have this, or is missing collection log slots. Nothing is sent unless you click **Update Website** or turn on **Submit Rank Proof**.
 
 Events and groups are created on the website, not in the plugin.
 
@@ -45,6 +46,7 @@ Everything goes over HTTPS to assimilate.gg, a third-party server that is not co
 - **When a report you turned on is triggered:** the activity type, item or activity name, item ID, quantity, GP value, source (such as the boss) and time.
 - **When you get a drop that counts for an event, with Submit Event Drops on:** the item ID, quantity, source and time, plus a screenshot of the game if the event needs one. Other drops are never captured or sent this way.
 - **When you confirm a collection log import:** the item IDs and names of your unlocked slots.
+- **When you click Update Website, or while Submit Rank Proof is on (once each time RuneLite starts and again when it changes):** your combat achievement tier (such as "elite"), whether you have killed each of the four awakened Desert Treasure II bosses, "radiant" if you own a piece of radiant oathplate or the finished purifying sigil, and "blorva" if you own a piece of sanguine Torva or the ancient blood ornament kit. The plugin looks for those eight items in your inventory and equipment, and in your bank when you open it. It never sends which of them you have, what else you own or what it's worth.
 - **When you click Unlink:** a request to remove that character's link.
 
 **Reports are public.** They appear on the clan site under your character name, and unlinking does not remove earlier posts. Every report is a separate setting and is off by default. Drops are only reported at or above your **Minimum Drop Value** (1M GP by default).
@@ -53,16 +55,16 @@ Everything goes over HTTPS to assimilate.gg, a third-party server that is not co
 
 **Collection log imports** are saved to your clan account and are not posted to the feed. You can view or remove them on the website under **Settings → RuneLite → Collection Log Showcase**.
 
-Apart from what an event screenshot shows, the plugin does not send your chat messages, bank, inventory, equipment or location, or information about other players. It never sends your login details.
+Apart from what an event screenshot shows and the rank proof above, the plugin does not send your chat messages, bank, inventory, equipment or location, or information about other players. It never sends your login details.
 
 ### Stopping
 
-- **Me → Turn Off All Sharing** turns off every report, event drops and host alerts.
+- **Me → Turn Off All Sharing** turns off every report, event drops, rank proof and host alerts.
 - **Me → Unlink** removes the current character's link. You can also remove linked computers from **Settings → RuneLite** on the website.
 
 ### Stored on your computer
 
-Link tokens are kept in this plugin's RuneLite data folder and are not synced. Reports waiting to be sent are held in memory only, and are cleared when you log out, switch characters or change this plugin's settings. Event drops waiting to be sent are also held in memory only. They keep trying for up to an hour while RuneLite is open, even after you log out.
+Link tokens are kept in this plugin's RuneLite data folder and are not synced. For your rank profile, the plugin remembers for each character that it has seen radiant oathplate or sanguine Torva, even if you aren't sharing it. That is saved with your RuneLite profile, so it syncs if you have RuneLite's profile sync on. Reports waiting to be sent are held in memory only, and are cleared when you log out, switch characters or change this plugin's settings. Event drops waiting to be sent are also held in memory only. They keep trying for up to an hour while RuneLite is open, even after you log out.
 
 ## Collection log import
 

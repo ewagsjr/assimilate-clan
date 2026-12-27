@@ -16,6 +16,7 @@ import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.ClientTick;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.ScriptPreFired;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WidgetClosed;
@@ -82,6 +83,7 @@ public class AssimilatePlugin extends Plugin {
     private ClanSync sync;
     private ActivityReporter reporter;
     private EventDropReporter eventDrops;
+    private RankProofReporter rankProof;
     private SharingControls sharing;
     private CollectionLogImporter collectionLog;
 
@@ -98,6 +100,9 @@ public class AssimilatePlugin extends Plugin {
             () -> getPluginDirectory().join("device.json"));
         reporter = new ActivityReporter(session, config, items, sync);
         eventDrops = new EventDropReporter(clientThread, chat, drawManager, items, config, session, sync);
+        rankProof = new RankProofReporter(client, config, session, new GearMemory(configManager), sync::currentLink,
+            proof -> SwingUtilities.invokeLater(() -> panel.showRankProof(proof)),
+            slots -> SwingUtilities.invokeLater(() -> panel.showUnlockedSlots(slots)), sync::submitRankProof);
         sharing = new SharingControls(client, configManager, config, this::openSettings);
         collectionLog = new CollectionLogImporter(client, clientThread, items, config, session, sync);
         navigation = NavigationButton.builder()
@@ -123,11 +128,15 @@ public class AssimilatePlugin extends Plugin {
         sync.stop();
         clientThread.invokeLater(collectionLog::stop);
         clientThread.invokeLater(eventDrops::stop);
+        clientThread.invokeLater(rankProof::reset);
         toolbar.removeNavigation(navigation);
     }
 
     @Subscribe
     public void onGameStateChanged(GameStateChanged event) {
+        if (event.getGameState() != GameState.LOGGED_IN) {
+            rankProof.settleAgain();
+        }
         if (GameSession.staysLoggedIn(session.isLoggedIn(), event.getGameState())) {
             collectionLog.cancelReading();
             return;
@@ -146,6 +155,7 @@ public class AssimilatePlugin extends Plugin {
         if (!loggedIn) {
             collectionLog.cancelReading();
             reporter.reset();
+            rankProof.reset();
             showIfCurrent(panel::showWaitingForLogin);
         }
     }
@@ -162,11 +172,17 @@ public class AssimilatePlugin extends Plugin {
         updateCharacter();
         collectionLog.onGameTick();
         eventDrops.onGameTick();
+        rankProof.onGameTick();
+    }
+
+    @Subscribe
+    public void onItemContainerChanged(ItemContainerChanged event) {
+        rankProof.onItemContainerChanged(event);
     }
 
     @Subscribe
     public void onConfigChanged(ConfigChanged event) {
-        if (!event.getGroup().equals(AssimilateConfig.GROUP)) {
+        if (!event.getGroup().equals(AssimilateConfig.GROUP) || GearMemory.isMemoryKey(event.getKey())) {
             return;
         }
         dropPendingWork();

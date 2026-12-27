@@ -18,6 +18,7 @@ import java.awt.Container;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import javax.swing.JButton;
@@ -27,6 +28,8 @@ import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.plaf.basic.BasicHTML;
+import net.runelite.api.gameval.VarPlayerID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 
 public class ClanPanelTest {
@@ -269,6 +272,102 @@ public class ClanPanelTest {
             assertTrue(text(panel).contains("Nothing is uploaded until you choose Save Collection Log"));
             click(panel, "Preview Collection Log");
             assertEquals(List.of("previewCollectionLog"), actions.calls);
+        });
+    }
+
+    @Test
+    public void rankProfileSaysWhatTheWebsiteDoesNotHave() throws Exception {
+        FakeGame game = new FakeGame();
+        game.loadThresholds();
+        game.varbits.put(VarbitID.CA_POINTS, 1_100);
+        game.completeTask(VarPlayerID.CA_TASK_COMPLETED_15, 19);
+        RankProof proof = new RankProof(CombatProgress.read(game.client), Set.of(GearProof.RADIANT));
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            JsonObject state = state(false);
+            state.add("rankProof", parse("{'combat':{'tier':'hard','awakened':{'whisperer':true}}}"));
+            panel.showLinked(state);
+            assertFalse(hasButton(panel, "Update Website"));
+            panel.showRankProof(proof);
+            assertTrue(text(panel).contains("Combat Achievements: Elite\nAwakened Bosses: 1/4\n"
+                + "Blorva: Not Seen\nRadiant: Found"));
+            assertTrue(text(panel).contains("The website doesn't have your latest data yet."));
+            assertEquals("Me (!)", tabs(panel).getTitleAt(3));
+            assertTrue("Only a click sends it", actions.calls.isEmpty());
+            click(panel, "Update Website");
+            assertEquals(List.of("/api/plugin/rank-proof"), actions.calls);
+            assertEquals(proof.toJson(), actions.bodies.get(0));
+
+            state.add("rankProof", proof.toJson());
+            panel.showLinked(state);
+            assertFalse(hasButton(panel, "Update Website"));
+            assertTrue(text(panel).contains("The website has all of this."));
+            assertEquals("Me", tabs(panel).getTitleAt(3));
+
+            state.add("rankProof", new JsonObject());
+            panel.showLinked(state);
+            assertTrue(text(panel).contains("The website doesn't have this data yet."));
+        });
+    }
+
+    @Test
+    public void collectionLogSaysWhatTheWebsiteDoesNotHave() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            JsonObject state = state(false);
+            panel.showLinked(state);
+            panel.showUnlockedSlots(812);
+            assertFalse("The site doesn't say what it has", text(panel).contains("The website"));
+            for (String noCount : List.of("null", "{}", "{'slots':null}")) {
+                state.add("collectionLog", parse("{'log':" + noCount + "}").get("log"));
+                panel.showLinked(state);
+                assertFalse(noCount, text(panel).contains("The website"));
+                assertEquals("Me", tabs(panel).getTitleAt(3));
+            }
+
+            state.add("collectionLog", parse("{'slots':0}"));
+            panel.showLinked(state);
+            assertTrue(text(panel).contains("The website doesn't have your collection log yet."));
+            assertEquals("Me (!)", tabs(panel).getTitleAt(3));
+            state.add("collectionLog", parse("{'slots':800}"));
+            panel.showLinked(state);
+            assertTrue(text(panel).contains("The website is missing 12 slots."));
+            panel.showUnlockedSlots(801);
+            assertTrue(text(panel).contains("The website is missing 1 slot."));
+            panel.showUnlockedSlots(800);
+            assertTrue(text(panel).contains("The website has all of your slots."));
+            assertEquals("Me", tabs(panel).getTitleAt(3));
+            panel.showUnlockedSlots(0);
+            assertFalse("Not loaded yet", text(panel).contains("The website"));
+            assertTrue(actions.calls.isEmpty());
+        });
+    }
+
+    @Test
+    public void unseenGearIsNotMissingFromTheWebsite() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            JsonObject state = state(false);
+            state.add("rankProof", parse("{'radiant':true,'blorva':true}"));
+            panel.showLinked(state);
+            panel.showRankProof(new RankProof(null, Set.of()));
+            assertFalse(hasButton(panel, "Update Website"));
+        });
+    }
+
+    @Test
+    public void rankProfileStillShowsOnASiteThatDoesNotKeepIt() throws Exception {
+        onSwing(() -> {
+            ClanPanel panel = panel();
+            panel.showLinked(state(false));
+            panel.showRankProof(new RankProof(null, Set.of(GearProof.BLORVA)));
+            assertTrue(text(panel).contains("Blorva: Found"));
+            assertTrue(text(panel).contains("Radiant in your costume room? Take a piece out"));
+            panel.showRankProof(new RankProof(null, Set.of(GearProof.RADIANT)));
+            assertFalse(text(panel).contains("costume room"));
+            assertFalse(hasButton(panel, "Update Website"));
+            assertFalse(text(panel).contains("The website"));
+            assertEquals("Me", tabs(panel).getTitleAt(3));
         });
     }
 
